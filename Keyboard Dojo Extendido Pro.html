@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keyboard Dojo - Pro Edition + Secretos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap');
+
+        :root {
+            --bg-base: #0B1120;
+            --key-top: #1E293B;
+            --key-bottom: #0F172A;
+            --key-border: #334155;
+            --key-text: #94A3B8;
+            --accent-blue: #3B82F6;
+            --accent-blue-glow: rgba(59, 130, 246, 0.5);
+            --accent-red: #EF4444;
+            --accent-red-glow: rgba(239, 68, 68, 0.5);
+            --accent-gold: #F59E0B;
+            --accent-gold-glow: rgba(245, 158, 11, 0.5);
+        }
+
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-base); color: #F8FAFC; overflow-x: hidden; min-height: 100vh; position: relative; }
+        body::before { content: ''; position: fixed; inset: 0; background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px); background-size: 24px 24px; pointer-events: none; z-index: -1; }
+
+        .bg-glow { position: fixed; top: -20%; left: 50%; transform: translateX(-50%); width: 80vw; height: 80vw; background: radial-gradient(circle, rgba(30,58,138,0.15) 0%, rgba(11,17,32,0) 70%); z-index: -1; pointer-events: none; transition: background 0.8s ease; }
+        .gamer-active .bg-glow { background: radial-gradient(circle, rgba(153,27,27,0.15) 0%, rgba(11,17,32,0) 70%); }
+        .arcade-active .bg-glow { background: radial-gradient(circle, rgba(107,33,168,0.15) 0%, rgba(11,17,32,0) 70%); }
+        .examen-active .bg-glow { background: radial-gradient(circle, rgba(245,158,11,0.15) 0%, rgba(11,17,32,0) 70%); }
+
+        .font-mono { font-family: 'Space Mono', monospace; }
+
+        /* Trucos */
+        .invert-colors { filter: invert(1) hue-rotate(180deg); }
+        .chaos-shake { animation: shake-hard 0.2s infinite; }
+        .zero-gravity { transform: rotate(180deg) scale(0.8); transition: transform 2s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
+        @keyframes shake-hard { 0% { transform: translate(1px, 1px) rotate(0deg); } 10% { transform: translate(-1px, -2px) rotate(-1deg); } 30% { transform: translate(3px, 2px) rotate(0deg); } 50% { transform: translate(-1px, 2px) rotate(-1deg); } 70% { transform: translate(3px, 1px) rotate(-1deg); } 100% { transform: translate(1px, -2px) rotate(-1deg); } }
+
+        /* Contenedor Teclado */
+        .keyboard-container { display: flex; gap: 20px; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); padding: 24px; border-radius: 24px; box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.05); max-width: 100%; overflow-x: auto; margin: 0 auto; transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        /* Layouts */
+        .layout-tkl .numpad { display: none !important; }
+        .layout-60 .numpad, .layout-60 .nav-keyboard { display: none !important; }
+        .layout-60 .main-keyboard .f-keys { display: none !important; }
+        .layout-60 .main-keyboard { min-width: 650px; }
+
+        .main-keyboard { display: flex; flex-direction: column; gap: 8px; flex: 3; min-width: 750px; }
+        .nav-keyboard { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 150px; }
+        .numpad { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 38px repeat(5, 48px); gap: 8px; min-width: 200px; }
+        .key-row { display: flex; justify-content: space-between; gap: 8px; width: 100%; }
+        .key-row.f-keys { margin-bottom: 12px; }
+
+        /* Teclas */
+        .key { background: linear-gradient(180deg, var(--key-top) 0%, var(--key-bottom) 100%); border: 1px solid var(--key-border); border-bottom: 6px solid #070B14; border-radius: 8px; color: var(--key-text); font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1); height: 48px; flex: 1; box-shadow: 0 4px 6px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.08); margin: 0; position: relative; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+        .key::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 40%; background: linear-gradient(180deg, rgba(255,255,255,0.03) 0%, transparent 100%); border-radius: 7px 7px 0 0; pointer-events: none; }
+        .key.f-key { height: 38px; font-size: 11px; color: #64748B; }
+        
+        .key.w-1-5 { flex: 1.5; } .key.w-1-75 { flex: 1.75; } .key.w-2 { flex: 2; } .key.w-2-5 { flex: 2.5; } .key.w-space { flex: 6; }
+        .key.grid-h-2 { grid-row: span 2; height: 100%; } .key.grid-w-2 { grid-column: span 2; }
+        
+        .key:hover { background: linear-gradient(180deg, #2A364D 0%, var(--key-top) 100%); color: #F8FAFC; }
+        .key.pressed { background: var(--accent-blue); color: white; border-bottom-width: 1px; transform: translateY(5px); box-shadow: 0 0 25px var(--accent-blue-glow), inset 0 2px 5px rgba(0,0,0,0.4); border-color: #1D4ED8; text-shadow: none; }
+
+        /* Modo Gamer */
+        .gamer-mode.keyboard-container { border-color: rgba(220, 38, 38, 0.2); box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.9), inset 0 0 40px rgba(220, 38, 38, 0.05); }
+        .gamer-mode .key { background: linear-gradient(180deg, #1C0A0A 0%, #0A0303 100%); border-color: #3F1515; border-bottom-color: #000; color: #FCA5A5; }
+        .gamer-mode .key:hover { background: linear-gradient(180deg, #2D0F0F 0%, #1C0A0A 100%); color: white; }
+        .gamer-mode .key.pressed { background: var(--accent-red); border-color: #B91C1C; box-shadow: 0 0 35px var(--accent-red-glow), inset 0 2px 5px rgba(0,0,0,0.5); }
+
+        /* Modo Examen */
+        .examen-mode.keyboard-container { border-color: rgba(245, 158, 11, 0.2); box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.9), inset 0 0 40px rgba(245, 158, 11, 0.05); }
+        .examen-mode .key.pressed { background: var(--accent-gold); border-color: #D97706; box-shadow: 0 0 35px var(--accent-gold-glow), inset 0 2px 5px rgba(0,0,0,0.5); }
+
+        /* Estados (Error y Flash) */
+        .key.error { background: #dc2626 !important; animation: shake 0.4s; color: white; border-bottom-color:#7f1d1d !important; }
+        .key.hint { animation: pulse-hint 1.5s infinite; }
+        @keyframes pulse-hint { 0%, 100% { box-shadow: 0 4px 6px rgba(0,0,0,0.3); } 50% { box-shadow: 0 0 20px 5px rgba(234, 179, 8, 0.6); border-color: #EAB308; } }
+        
+        .success-flash { animation: flash-green 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes flash-green { 0% { box-shadow: inset 0 0 100px rgba(34, 197, 94, 0.4), 0 40px 80px -20px rgba(0,0,0,0.8); border-color: #22C55E; } 100% { box-shadow: inset 0 0 0 rgba(34, 197, 94, 0), 0 40px 80px -20px rgba(0,0,0,0.8); border-color: rgba(255, 255, 255, 0.05); } }
+        
+        .error-flash { animation: flash-red 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes flash-red { 0% { box-shadow: inset 0 0 100px rgba(239, 68, 68, 0.4), 0 40px 80px -20px rgba(0,0,0,0.8); border-color: #EF4444; } 100% { box-shadow: inset 0 0 0 rgba(239, 68, 68, 0), 0 40px 80px -20px rgba(0,0,0,0.8); border-color: rgba(255, 255, 255, 0.05); } }
+
+        /* Componentes de UI */
+        .glass-panel { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5); }
+        .nav-link { position: relative; }
+        .nav-link::after { content: ''; position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); width: 0; height: 2px; background: currentColor; transition: width 0.3s ease; border-radius: 2px; }
+        .nav-link.active::after { width: 80%; }
+        .belt-badge { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #F8FAFC; padding: 4px 12px; border-radius: 99px; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; display: inline-flex; align-items: center; gap: 8px; backdrop-filter: blur(4px); }
+        .belt-stripe { width: 10px; height: 10px; background: #FFF; border-radius: 50%; box-shadow: 0 0 10px rgba(255,255,255,0.5); }
+        
+        #toast { visibility: hidden; min-width: 250px; background: rgba(16, 185, 129, 0.9); backdrop-filter: blur(8px); color: #fff; text-align: center; border-radius: 100px; padding: 12px 24px; position: fixed; z-index: 50; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(20px); font-weight: 700; box-shadow: 0 20px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.2); opacity: 0; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); border: 1px solid rgba(255,255,255,0.2); }
+        #toast.show { visibility: visible; opacity: 1; transform: translateX(-50%) translateY(0); bottom: 40px; }
+
+        /* Arcade CSS */
+        #game-canvas { height: 480px; background: #050B14; border: 1px solid rgba(255,255,255,0.1); position: relative; overflow: hidden; border-radius: 24px; box-shadow: inset 0 0 100px rgba(0,0,0,0.9), 0 20px 40px rgba(0,0,0,0.5); }
+        #game-canvas::before { content: " "; display: block; position: absolute; inset: 0; background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06)); z-index: 2; background-size: 100% 4px, 6px 100%; pointer-events: none; }
+        .falling-cmd { position: absolute; color: #4ADE80; font-weight: bold; padding: 6px 16px; border: 1px solid rgba(74, 222, 128, 0.5); border-radius: 8px; font-family: 'Space Mono', monospace; background: rgba(5, 38, 20, 0.8); backdrop-filter: blur(4px); text-shadow: 0 0 8px rgba(74, 222, 128, 0.8); box-shadow: 0 0 20px rgba(74, 222, 128, 0.2); z-index: 10; }
+        .laser-beam { position: absolute; bottom: 80px; width: 4px; background: #A855F7; box-shadow: 0 0 15px #A855F7, 0 0 30px #A855F7; z-index: 5; animation: shoot 0.15s ease-out forwards; border-radius: 4px; }
+        @keyframes shoot { to { top: 0; opacity: 0; } }
+    </style>
+</head>
+<body class="flex flex-col">
+    <div class="bg-glow"></div>
+
+    <!-- NAVEGACIÓN -->
+    <nav class="sticky top-4 z-40 px-4 mb-8">
+        <div class="max-w-6xl mx-auto glass-panel rounded-full px-6 py-3 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-4">
+                <div class="bg-gradient-to-br from-blue-500 to-indigo-600 p-2.5 rounded-2xl shadow-[0_0_20px_rgba(59,130,246,0.4)] transition-all duration-300" id="logo-bg">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black tracking-tight text-white leading-none">Keyboard<span class="text-blue-400 ml-1" id="logo-text">Dojo</span></h1>
+                    <div id="rank-display" class="belt-badge mt-1.5"><div class="belt-stripe bg-slate-300"></div> Novato</div>
+                </div>
+            </div>
+            <div class="flex flex-wrap justify-center gap-2">
+                <button onclick="switchTab('dojo')" id="tab-dojo" class="nav-link active px-4 py-2 rounded-full font-bold text-sm transition-all text-blue-400 bg-blue-500/10">El Dojo</button>
+                <button onclick="switchTab('gamer')" id="tab-gamer" class="nav-link px-4 py-2 rounded-full font-bold text-sm transition-all text-slate-400 hover:text-white">Arena Gamer</button>
+                <button onclick="switchTab('arcade')" id="tab-arcade" class="nav-link px-4 py-2 rounded-full font-bold text-sm transition-all text-slate-400 hover:text-white">Arcade</button>
+                <button onclick="switchTab('secretos')" id="tab-secretos" class="nav-link px-4 py-2 rounded-full font-bold text-sm transition-all text-slate-400 hover:text-white">Comandos Secretos</button>
+                <!-- BOTÓN EXAMEN -->
+                <button onclick="switchTab('examen')" id="tab-examen" class="nav-link px-4 py-2 rounded-full font-bold text-sm transition-all text-amber-400 border border-amber-500/30 hover:bg-amber-500/10 ml-2">Examen</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- VISTA 1: SIMULADOR (DOJO, GAMER, EXAMEN) -->
+    <main id="view-simulator" class="flex-1 px-4 flex flex-col items-center w-full animate-[fadeIn_0.5s_ease-out] relative">
+        
+        <!-- Tablero de Misión HUD -->
+        <div class="w-full max-w-5xl glass-panel p-6 md:p-8 rounded-[2rem] mb-8 relative flex flex-col md:flex-row justify-between items-center gap-6" id="mission-board">
+            <div class="absolute top-0 left-0 w-2 h-full bg-blue-500 rounded-l-[2rem] shadow-[0_0_20px_rgba(59,130,246,0.6)] transition-colors duration-500" id="mission-accent"></div>
+            
+            <div class="flex-1 pl-4">
+                <div class="flex items-center gap-3 mb-3">
+                    <span class="text-xs font-black uppercase tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full" id="mission-badge">Nivel <span id="lvl-display">1</span>/10</span>
+                </div>
+                <h2 id="mission-text" class="text-3xl md:text-4xl font-black text-white leading-tight tracking-tight">Cargando misión...</h2>
+                <p id="mission-desc" class="text-slate-400 text-sm mt-2 font-medium">Usa tu teclado físico o haz clic en las teclas virtuales.</p>
+            </div>
+
+            <!-- Stats Panel HUD -->
+            <div class="bg-slate-900/50 p-5 rounded-3xl border border-white/5 min-w-[220px] text-center shadow-inner">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <p class="text-[10px] text-slate-500 font-black uppercase tracking-widest mb-1" id="score-label">Score</p>
+                        <p class="text-2xl font-mono font-bold text-white" id="score-display">0</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-slate-500 font-black uppercase tracking-widest mb-1" id="time-label">Time</p>
+                        <p class="text-2xl font-mono font-bold text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.4)]" id="timer-display">0.0s</p>
+                    </div>
+                </div>
+                <button id="btn-pista" onclick="showHint()" class="mt-4 w-full text-xs font-bold text-amber-400 hover:text-white hover:bg-amber-500/20 bg-amber-500/10 py-2 rounded-xl border border-amber-500/20 transition-all">
+                    💡 Revelar Pista (-50 pts)
+                </button>
+            </div>
+        </div>
+
+        <!-- TECLADO -->
+        <div class="w-full overflow-x-auto pb-8 custom-scrollbar relative">
+            <div class="keyboard-container layout-100" id="keyboard-wrapper">
+                <!-- MAIN KEYBOARD -->
+                <div class="main-keyboard">
+                    <div class="key-row f-keys">
+                        <div class="key f-key" id="k-esc" onclick="toggleKey('esc')">Esc</div><div class="w-4"></div>
+                        <div class="key f-key" id="k-f1" onclick="toggleKey('f1')">F1</div><div class="key f-key" id="k-f2" onclick="toggleKey('f2')">F2</div><div class="key f-key" id="k-f3" onclick="toggleKey('f3')">F3</div><div class="key f-key" id="k-f4" onclick="toggleKey('f4')">F4</div><div class="w-2"></div>
+                        <div class="key f-key" id="k-f5" onclick="toggleKey('f5')">F5</div><div class="key f-key" id="k-f6" onclick="toggleKey('f6')">F6</div><div class="key f-key" id="k-f7" onclick="toggleKey('f7')">F7</div><div class="key f-key" id="k-f8" onclick="toggleKey('f8')">F8</div><div class="w-2"></div>
+                        <div class="key f-key" id="k-f9" onclick="toggleKey('f9')">F9</div><div class="key f-key" id="k-f10" onclick="toggleKey('f10')">F10</div><div class="key f-key" id="k-f11" onclick="toggleKey('f11')">F11</div><div class="key f-key" id="k-f12" onclick="toggleKey('f12')">F12</div>
+                    </div>
+                    <div class="key-row">
+                        <div class="key" id="k-backtick" onclick="toggleKey('backtick')">º ª \</div><div class="key" id="k-1" onclick="toggleKey('1')">1</div><div class="key" id="k-2" onclick="toggleKey('2')">2</div><div class="key" id="k-3" onclick="toggleKey('3')">3</div>
+                        <div class="key" id="k-4" onclick="toggleKey('4')">4</div><div class="key" id="k-5" onclick="toggleKey('5')">5</div><div class="key" id="k-6" onclick="toggleKey('6')">6</div><div class="key" id="k-7" onclick="toggleKey('7')">7</div>
+                        <div class="key" id="k-8" onclick="toggleKey('8')">8</div><div class="key" id="k-9" onclick="toggleKey('9')">9</div><div class="key" id="k-0" onclick="toggleKey('0')">0</div><div class="key" id="k-minus" onclick="toggleKey('minus')">' ?</div>
+                        <div class="key" id="k-equal" onclick="toggleKey('equal')">¡ ¿</div><div class="key w-2" id="k-backspace" onclick="toggleKey('backspace')">Backspace</div>
+                    </div>
+                    <div class="key-row">
+                        <div class="key w-1-5" id="k-tab" onclick="toggleKey('tab')">Tab ↹</div><div class="key" id="k-q" onclick="toggleKey('q')">Q</div><div class="key" id="k-w" onclick="toggleKey('w')">W</div><div class="key" id="k-e" onclick="toggleKey('e')">E</div>
+                        <div class="key" id="k-r" onclick="toggleKey('r')">R</div><div class="key" id="k-t" onclick="toggleKey('t')">T</div><div class="key" id="k-y" onclick="toggleKey('y')">Y</div><div class="key" id="k-u" onclick="toggleKey('u')">U</div>
+                        <div class="key" id="k-i" onclick="toggleKey('i')">I</div><div class="key" id="k-o" onclick="toggleKey('o')">O</div><div class="key" id="k-p" onclick="toggleKey('p')">P</div><div class="key" id="k-bracketl" onclick="toggleKey('bracketl')">` ^</div>
+                        <div class="key" id="k-bracketr" onclick="toggleKey('bracketr')">+ *</div><div class="key w-1-5" id="k-enter" onclick="toggleKey('enter')">Enter ↵</div>
+                    </div>
+                    <div class="key-row">
+                        <div class="key w-1-75" id="k-caps" onclick="toggleKey('caps')">Bloq Mayús</div><div class="key" id="k-a" onclick="toggleKey('a')">A</div><div class="key" id="k-s" onclick="toggleKey('s')">S</div><div class="key" id="k-d" onclick="toggleKey('d')">D</div>
+                        <div class="key" id="k-f" onclick="toggleKey('f')">F</div><div class="key" id="k-g" onclick="toggleKey('g')">G</div><div class="key" id="k-h" onclick="toggleKey('h')">H</div><div class="key" id="k-j" onclick="toggleKey('j')">J</div>
+                        <div class="key" id="k-k" onclick="toggleKey('k')">K</div><div class="key" id="k-l" onclick="toggleKey('l')">L</div><div class="key" id="k-semicolon" onclick="toggleKey('semicolon')">Ñ</div><div class="key" id="k-quote" onclick="toggleKey('quote')">´ ¨</div>
+                        <div class="key w-2-5" id="k-enter-r" onclick="toggleKey('enter')" style="visibility:hidden;"></div>
+                    </div>
+                    <div class="key-row">
+                        <div class="key w-2" id="k-shift" onclick="toggleKey('shift')">Shift ⇧</div><div class="key" id="k-backslash" onclick="toggleKey('backslash')">< ></div><div class="key" id="k-z" onclick="toggleKey('z')">Z</div><div class="key" id="k-x" onclick="toggleKey('x')">X</div>
+                        <div class="key" id="k-c" onclick="toggleKey('c')">C</div><div class="key" id="k-v" onclick="toggleKey('v')">V</div><div class="key" id="k-b" onclick="toggleKey('b')">B</div><div class="key" id="k-n" onclick="toggleKey('n')">N</div>
+                        <div class="key" id="k-m" onclick="toggleKey('m')">M</div><div class="key" id="k-comma" onclick="toggleKey('comma')">, ;</div><div class="key" id="k-period" onclick="toggleKey('period')">. :</div><div class="key" id="k-slash" onclick="toggleKey('slash')">- _</div>
+                        <div class="key w-2-5" id="k-shift-r" onclick="toggleKey('shift')">Shift ⇧</div>
+                    </div>
+                    <div class="key-row">
+                        <div class="key w-1-5" id="k-ctrl" onclick="toggleKey('ctrl')">Ctrl</div><div class="key" id="k-win" onclick="toggleKey('win')">Win ⊞</div><div class="key w-1-5" id="k-alt" onclick="toggleKey('alt')">Alt</div>
+                        <div class="key w-space" id="k-space" onclick="toggleKey('space')"></div>
+                        <div class="key w-1-5" id="k-altgr" onclick="toggleKey('altgr')">Alt Gr</div><div class="key" id="k-fn" onclick="toggleKey('fn')">Fn</div><div class="key" id="k-menu" onclick="toggleKey('menu')">≣</div><div class="key w-1-5" id="k-ctrl-r" onclick="toggleKey('ctrl')">Ctrl</div>
+                    </div>
+                </div>
+
+                <!-- NAVIGATION KEYBOARD -->
+                <div class="nav-keyboard">
+                    <div class="key-row f-keys">
+                        <div class="key f-key" id="k-prtscn" onclick="toggleKey('prtscn')">PrtScn</div><div class="key f-key" id="k-scrllk" onclick="toggleKey('scrllk')">ScrLk</div><div class="key f-key" id="k-pause" onclick="toggleKey('pause')">Pause</div>
+                    </div>
+                    <div class="key-row"><div class="key" id="k-ins" onclick="toggleKey('ins')">Ins</div><div class="key" id="k-home" onclick="toggleKey('home')">Home</div><div class="key" id="k-pgup" onclick="toggleKey('pgup')">PgUp</div></div>
+                    <div class="key-row"><div class="key" id="k-del" onclick="toggleKey('del')">Del</div><div class="key" id="k-end" onclick="toggleKey('end')">End</div><div class="key" id="k-pgdn" onclick="toggleKey('pgdn')">PgDn</div></div>
+                    <div class="key-row" style="margin-top: 45px;"><div style="flex:1"></div><div class="key" id="k-up" onclick="toggleKey('up')">↑</div><div style="flex:1"></div></div>
+                    <div class="key-row"><div class="key" id="k-left" onclick="toggleKey('left')">←</div><div class="key" id="k-down" onclick="toggleKey('down')">↓</div><div class="key" id="k-right" onclick="toggleKey('right')">→</div></div>
+                </div>
+
+                <!-- NUMPAD -->
+                <div class="numpad">
+                    <div class="key f-key" style="visibility:hidden; grid-column: span 4;"></div>
+                    <div class="key" id="k-numlk" onclick="toggleKey('numlk')">NumLk</div><div class="key" id="k-numdiv" onclick="toggleKey('numdiv')">/</div><div class="key" id="k-nummult" onclick="toggleKey('nummult')">*</div><div class="key" id="k-numsub" onclick="toggleKey('numsub')">-</div>
+                    <div class="key" id="k-num7" onclick="toggleKey('num7')">7</div><div class="key" id="k-num8" onclick="toggleKey('num8')">8</div><div class="key" id="k-num9" onclick="toggleKey('num9')">9</div><div class="key grid-h-2" id="k-numadd" onclick="toggleKey('numadd')">+</div>
+                    <div class="key" id="k-num4" onclick="toggleKey('num4')">4</div><div class="key" id="k-num5" onclick="toggleKey('num5')">5</div><div class="key" id="k-num6" onclick="toggleKey('num6')">6</div>
+                    <div class="key" id="k-num1" onclick="toggleKey('num1')">1</div><div class="key" id="k-num2" onclick="toggleKey('num2')">2</div><div class="key" id="k-num3" onclick="toggleKey('num3')">3</div><div class="key grid-h-2" id="k-numenter" onclick="toggleKey('numenter')">Ent</div>
+                    <div class="key grid-w-2" id="k-num0" onclick="toggleKey('num0')">0</div><div class="key" id="k-numdot" onclick="toggleKey('numdot')">.</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- RESULTADO DEL EXAMEN (Modal Overlay) -->
+        <div id="exam-result-overlay" class="hidden absolute inset-0 bg-black/80 backdrop-blur-md z-30 flex flex-col items-center justify-center transition-opacity duration-500 opacity-0 rounded-[2rem]">
+            <div class="glass-panel border-amber-500/30 bg-slate-900/90 p-10 rounded-3xl text-center max-w-md shadow-[0_0_50px_rgba(245,158,11,0.2)]">
+                <h3 class="text-amber-400 font-black tracking-widest uppercase text-sm mb-2">Certificado de Habilidad</h3>
+                <h2 class="text-3xl font-bold text-white mb-6">Examen Finalizado</h2>
+                
+                <div class="flex justify-center items-center gap-6 mb-6">
+                    <div class="text-center">
+                        <p class="text-slate-400 text-xs font-bold uppercase mb-1">Precisión</p>
+                        <p class="text-3xl font-mono text-white font-bold" id="exam-modal-percentage">0%</p>
+                    </div>
+                    <div class="w-px h-12 bg-white/10"></div>
+                    <div class="text-center">
+                        <p class="text-slate-400 text-xs font-bold uppercase mb-1">Nota Final</p>
+                        <p class="text-3xl font-mono text-blue-400 font-bold" id="exam-modal-nota">1.0</p>
+                    </div>
+                </div>
+                
+                <div class="bg-black/40 rounded-2xl p-6 mb-8 border border-white/5">
+                    <p class="text-slate-500 text-xs font-bold uppercase mb-2">Rango Obtenido</p>
+                    <p id="exam-modal-letter" class="text-7xl font-black text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.5)]">?</p>
+                </div>
+                
+                <button onclick="initExam()" class="w-full px-6 py-3 bg-amber-500 hover:bg-amber-400 text-black font-black rounded-xl transition-colors shadow-[0_0_15px_rgba(245,158,11,0.4)]">
+                    REINTENTAR EXAMEN
+                </button>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center items-center gap-4 mt-2">
+            <div class="glass-panel px-4 py-2.5 rounded-2xl flex items-center gap-3">
+                <label for="layout-select" class="text-slate-400 font-bold text-sm">Formato:</label>
+                <select id="layout-select" onchange="changeLayout(this.value)" class="bg-slate-900/50 text-white font-bold text-sm border border-white/10 rounded-xl px-3 py-1.5 focus:outline-none focus:border-blue-500 cursor-pointer">
+                    <option value="100">100% (Completo)</option>
+                    <option value="tkl">TKL (Sin Numpad)</option>
+                    <option value="60">60% (Compacto)</option>
+                </select>
+            </div>
+            <button onclick="clearKeys()" class="glass-panel px-6 py-3 rounded-2xl text-slate-300 hover:text-white font-bold transition-all hover:bg-slate-800">Limpiar Teclas</button>
+        </div>
+    </main>
+
+    <!-- VISTA 2: ARCADE -->
+    <main id="view-arcade" class="hidden flex-1 p-4 md:p-8 w-full max-w-5xl mx-auto flex flex-col animate-[fadeIn_0.5s_ease-out]">
+        <div class="text-center mb-8"><h2 class="text-4xl md:text-5xl font-black text-white mb-2 tracking-tight">Terminal <span class="text-purple-500">Invaders</span></h2><p class="text-slate-400 font-medium">Defiende el mainframe tecleando comandos velozmente.</p></div>
+        <div id="game-canvas" class="flex-1 w-full min-h-[500px]">
+            <div class="absolute top-6 left-6 z-20 glass-panel bg-black/50 px-4 py-2 rounded-xl"><p class="text-green-400 font-mono text-xl font-bold">SYS_SCORE: <span id="arcade-score" class="text-white">0</span></p><p class="text-red-400 font-mono text-sm mt-1">INTEGRIDAD: <span id="arcade-lives" class="text-white">3</span></p></div>
+            <div id="arcade-overlay" class="absolute inset-0 bg-black/80 backdrop-blur-sm z-30 flex flex-col items-center justify-center transition-opacity duration-300"><h3 class="text-white text-4xl font-bold mb-6 font-mono tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-blue-500">SYSTEM_READY</h3><button onclick="initArcadeGame()" class="px-10 py-4 bg-white text-black font-black rounded-full text-lg transition-all hover:scale-105 shadow-[0_0_30px_rgba(255,255,255,0.3)]">INICIAR CONEXIÓN</button></div>
+            <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 w-3/4 max-w-md z-20"><input type="text" id="arcade-input" class="w-full glass-panel bg-black/60 border-2 border-purple-500/50 text-white px-6 py-4 rounded-2xl focus:outline-none focus:border-purple-400 text-2xl font-mono text-center shadow-[0_0_30px_rgba(168,85,247,0.2)] transition-all" placeholder=">_ ingrese comando" autocomplete="off"></div>
+        </div>
+    </main>
+
+    <!-- VISTA 3: COMANDOS SECRETOS (Clásico Win+R) -->
+    <main id="view-secretos" class="hidden flex-1 p-4 md:p-8 w-full max-w-6xl mx-auto animate-[fadeIn_0.5s_ease-out]">
+        <div class="text-center mb-16">
+            <h2 class="text-4xl md:text-6xl font-black text-white mb-4 tracking-tight">Los Secretos de <span class="text-purple-500 font-mono bg-purple-900/30 px-4 py-1 rounded-2xl border border-purple-500/30 inline-block transform -rotate-2">Win + R</span></h2>
+            <p class="text-slate-400 text-lg md:text-xl max-w-3xl mx-auto mt-6 mb-8">Presiona <strong class="text-white bg-slate-800 px-2 py-1 rounded shadow">Win + R</strong> en tu teclado físico o usa el cuadro de abajo para ejecutar y desbloquear los comandos mágicos.</p>
+        </div>
+
+        <!-- Windows Run Dialog Simulator -->
+        <div id="run-dialog" class="bg-[#f0f0f0] w-full max-w-[420px] rounded border border-[#0055eb] mx-auto mb-16 shadow-[0_20px_60px_rgba(0,0,0,0.6)] transform transition-transform hover:scale-105 relative z-10">
+            <div class="bg-gradient-to-b from-[#ffffff] to-[#d4d0c8] text-black px-3 py-1 flex items-center justify-between border-b border-[#dfdfdf]">
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-blue-600" viewBox="0 0 88 88" fill="currentColor"><path d="M0 12.402l35.687-4.86.016 34.423-35.67.203-.033-29.766zm35.67 33.53l-.016 34.152-35.688-4.945.033-29.41 35.67.203zm4.326-39.02L87.314 0v41.527l-47.318.376V6.913zm47.318 39.267v41.82L40.01 83.155V46.556l47.304-.376z"/></svg>
+                    <span class="text-xs font-bold font-sans">Ejecutar</span>
+                </div>
+                <button class="bg-[#cc4b4b] text-white px-2 py-0 text-xs font-bold hover:bg-red-600 rounded-sm font-sans">X</button>
+            </div>
+            <div class="p-4 flex gap-4">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" alt="Run" class="w-10 h-10 drop-shadow-md p-1">
+                <div class="flex-1">
+                    <p class="text-black text-[12px] mb-4 font-sans leading-tight">Escriba el nombre del programa, carpeta, documento o recurso de Internet que desea abrir con Windows.</p>
+                    <div class="flex items-center gap-2 mb-4">
+                        <label class="text-black text-xs font-sans font-bold">Abrir:</label>
+                        <input type="text" id="run-input" class="flex-1 border border-[#7a9edb] px-1 py-0.5 text-sm text-black focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700 font-sans" autocomplete="off">
+                    </div>
+                </div>
+            </div>
+            <div class="bg-[#f0f0f0] p-3 flex justify-end gap-2 border-t border-white shadow-[inset_0_1px_0_rgba(255,255,255,1)]">
+                <button onclick="executeCommand()" class="px-5 py-1 bg-[#e1e1e1] border border-[#adadad] text-black text-xs font-sans hover:border-blue-500 hover:bg-[#e5f1fb] focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">Aceptar</button>
+                <button class="px-5 py-1 bg-[#e1e1e1] border border-[#adadad] text-black text-xs font-sans hover:border-blue-500 hover:bg-[#e5f1fb] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">Cancelar</button>
+                <button class="px-5 py-1 bg-[#e1e1e1] border border-[#adadad] text-black text-xs font-sans hover:border-blue-500 hover:bg-[#e5f1fb] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">Examinar...</button>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- 6 Tarjetas de Comandos Adaptadas al Pro Design -->
+            <div class="glass-panel p-6 rounded-3xl flex flex-col h-full group border border-white/5 hover:border-purple-500/50 transition-all cursor-default">
+                <div class="bg-slate-900/80 text-purple-400 font-mono text-xl font-black py-3 px-4 rounded-2xl border-2 border-purple-500/20 mb-4 text-center shadow-inner group-hover:bg-purple-500/10 transition-colors">cmd</div>
+                <h3 class="text-xl font-bold text-white mb-2">Símbolo del Sistema</h3>
+                <p class="text-slate-400 text-sm leading-relaxed mb-6 flex-1">Terminal de comandos matriz de Windows. Útil para herramientas de red y scripts.</p>
+                <button onclick="copyCommand('cmd')" class="w-full bg-white/5 hover:bg-purple-600 text-white font-bold py-3 rounded-xl transition-all shadow-md hover:shadow-purple-500/20 border border-white/10 hover:border-purple-500">Copiar Comando</button>
+            </div>
+
+            <div class="glass-panel p-6 rounded-3xl flex flex-col h-full group border border-white/5 hover:border-blue-500/50 transition-all cursor-default">
+                <div class="bg-slate-900/80 text-blue-400 font-mono text-xl font-black py-3 px-4 rounded-2xl border-2 border-blue-500/20 mb-4 text-center shadow-inner group-hover:bg-blue-500/10 transition-colors">dxdiag</div>
+                <h3 class="text-xl font-bold text-white mb-2">Diagnóstico DirectX</h3>
+                <p class="text-slate-400 text-sm leading-relaxed mb-6 flex-1">El pergamino de los Gamers. Muestra especificaciones detalladas de CPU, GPU y RAM.</p>
+                <button onclick="copyCommand('dxdiag')" class="w-full bg-white/5 hover:bg-blue-600 text-white font-bold py-3 rounded-xl transition-all shadow-md hover:shadow-blue-500/20 border border-white/10 hover:border-blue-500">Copiar Comando</button>
+            </div>
+
+            <div class="glass-panel p-6 rounded-3xl flex flex-col h-full group border border-white/5 hover:border-green-500/50 transition-all cursor-default">
+                <div class="bg-slate-900/80 text-green-400 font-mono text-xl font-black py-3 px-4 rounded-2xl border-2 border-green-500/20 mb-4 text-center shadow-inner group-hover:bg-green-500/10 transition-colors">appwiz.cpl</div>
+                <h3 class="text-xl font-bold text-white mb-2">Desinstalador Clásico</h3>
+                <p class="text-slate-400 text-sm leading-relaxed mb-6 flex-1">Acceso directo al confiable panel de control antiguo para eliminar programas rebeldes.</p>
+                <button onclick="copyCommand('appwiz.cpl')" class="w-full bg-white/5 hover:bg-green-600 text-white font-bold py-3 rounded-xl transition-all shadow-md hover:shadow-green-500/20 border border-white/10 hover:border-green-500">Copiar Comando</button>
+            </div>
+
+            <div class="glass-panel p-6 rounded-3xl flex flex-col h-full group border border-white/5 hover:border-red-500/50 transition-all cursor-default">
+                <div class="bg-slate-900/80 text-red-400 font-mono text-xl font-black py-3 px-4 rounded-2xl border-2 border-red-500/20 mb-4 text-center shadow-inner group-hover:bg-red-500/10 transition-colors">msconfig</div>
+                <h3 class="text-xl font-bold text-white mb-2">Arranque del Sistema</h3>
+                <p class="text-slate-400 text-sm leading-relaxed mb-6 flex-1">Controla qué programas se inician con Windows para mejorar la velocidad de encendido.</p>
+                <button onclick="copyCommand('msconfig')" class="w-full bg-white/5 hover:bg-red-600 text-white font-bold py-3 rounded-xl transition-all shadow-md hover:shadow-red-500/20 border border-white/10 hover:border-red-500">Copiar Comando</button>
+            </div>
+
+            <div class="glass-panel p-6 rounded-3xl flex flex-col h-full group border border-white/5 hover:border-amber-500/50 transition-all cursor-default">
+                <div class="bg-slate-900/80 text-amber-400 font-mono text-xl font-black py-3 px-4 rounded-2xl border-2 border-amber-500/20 mb-4 text-center shadow-inner group-hover:bg-amber-500/10 transition-colors">osk</div>
+                <h3 class="text-xl font-bold text-white mb-2">Teclado en Pantalla</h3>
+                <p class="text-slate-400 text-sm leading-relaxed mb-6 flex-1">¿Teclado físico roto? Abre el teclado virtual oficial de Windows de emergencia.</p>
+                <button onclick="copyCommand('osk')" class="w-full bg-white/5 hover:bg-amber-600 text-white font-bold py-3 rounded-xl transition-all shadow-md hover:shadow-amber-500/20 border border-white/10 hover:border-amber-500">Copiar Comando</button>
+            </div>
+
+            <div class="glass-panel p-6 rounded-3xl flex flex-col h-full group border border-white/5 hover:border-cyan-500/50 transition-all cursor-default">
+                <div class="bg-slate-900/80 text-cyan-400 font-mono text-xl font-black py-3 px-4 rounded-2xl border-2 border-cyan-500/20 mb-4 text-center shadow-inner group-hover:bg-cyan-500/10 transition-colors">calc</div>
+                <h3 class="text-xl font-bold text-white mb-2">Calculadora Express</h3>
+                <p class="text-slate-400 text-sm leading-relaxed mb-6 flex-1">La forma más rápida del oeste para abrir la calculadora sin usar el ratón.</p>
+                <button onclick="copyCommand('calc')" class="w-full bg-white/5 hover:bg-cyan-600 text-white font-bold py-3 rounded-xl transition-all shadow-md hover:shadow-cyan-500/20 border border-white/10 hover:border-cyan-500">Copiar Comando</button>
+            </div>
+        </div>
+    </main>
+
+    <div id="toast">✅ Acción Completada</div>
+
+    <script>
+        // --- ESTADO GLOBAL ---
+        let currentMode = 'dojo'; // 'dojo', 'gamer', 'arcade', 'secretos', 'examen'
+        let currentLevel = 0;
+        let pressedKeys = new Set();
+        let score = 0;
+        let audioInitialized = false;
+
+        // Variables Examen
+        let examQuestions = [];
+        let examCorrects = 0;
+        let isExamTransitioning = false;
+
+        // --- SINTETIZADOR DE AUDIO ---
+        const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+        synth.set({ oscillator: { type: "sine" }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.1, release: 0.5 } });
+
+        function initAudio() { if (!audioInitialized) { Tone.start(); audioInitialized = true; } }
+        function playSound(type) {
+            if (!audioInitialized) return;
+            if (type === 'click') synth.triggerAttackRelease("C5", "32n", Tone.now(), 0.05);
+            if (type === 'success') synth.triggerAttackRelease(["C4", "E4", "G4", "C5"], "8n");
+            if (type === 'error') synth.triggerAttackRelease("C3", "16n", Tone.now(), 0.2);
+            if (type === 'shoot') synth.triggerAttackRelease("G5", "32n", Tone.now(), 0.05);
+            if (type === 'explosion') synth.triggerAttackRelease("C2", "8n", Tone.now(), 0.3);
+        }
+
+        // --- BASE DE DATOS DE MISIONES ---
+        const dojoMissions = [
+            { text: "Copiar selección.", desc: "El atajo más famoso.", keys: ["ctrl", "c"] },
+            { text: "Pegar contenido.", desc: "Transfiere la información.", keys: ["ctrl", "v"] },
+            { text: "Deshacer acción.", desc: "Retrocede en el tiempo.", keys: ["ctrl", "z"] },
+            { text: "Guardar archivo.", desc: "Persiste tu progreso.", keys: ["ctrl", "g"] },
+            { text: "Minimizar todo.", desc: "Oculta ventanas activas.", keys: ["win", "d"] },
+            { text: "Bloquear estación.", desc: "Asegura el equipo.", keys: ["win", "l"] },
+            { text: "Cerrar pestaña.", desc: "Finaliza la vista actual.", keys: ["ctrl", "w"] },
+            { text: "Admin. de Tareas.", desc: "Gestor de procesos.", keys: ["ctrl", "shift", "esc"] }
+        ];
+
+        const gamerMissions = [
+            { text: "Avanzar (W).", desc: "Movimiento básico.", keys: ["w"] },
+            { text: "Sprint Diagonal.", desc: "Esquiva rápido.", keys: ["shift", "w", "d"] },
+            { text: "Cobertura/Recarga.", desc: "Agacharse y recargar.", keys: ["ctrl", "r"] },
+            { text: "Inventario.", desc: "Menú táctico.", keys: ["i"] },
+            { text: "Ultimate.", desc: "Ataque definitivo.", keys: ["q"] },
+            { text: "Ping Táctico.", desc: "Marca posición.", keys: ["z"] },
+            { text: "Quick Save.", desc: "Guarda la partida.", keys: ["f5"] }
+        ];
+
+        // Mezclar array para el examen
+        function shuffleArray(array) {
+            let arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // --- NAVEGACIÓN ---
+        function switchTab(tabId) {
+            initAudio(); playSound('click');
+            
+            ['view-simulator', 'view-arcade', 'view-secretos'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            document.querySelectorAll('.nav-link').forEach(el => {
+                el.classList.remove('active', 'text-blue-400', 'text-red-400', 'text-amber-400', 'bg-blue-500/10', 'bg-red-500/10', 'bg-amber-500/10');
+                el.classList.add('text-slate-400');
+            });
+            stopTimer(); stopArcadeGame(); document.getElementById('exam-result-overlay').classList.add('hidden');
+
+            currentMode = tabId;
+            const activeBtn = document.getElementById('tab-' + tabId);
+            document.body.className = tabId + '-active';
+
+            if (tabId === 'dojo' || tabId === 'gamer' || tabId === 'examen') {
+                document.getElementById('view-simulator').classList.remove('hidden');
+                
+                const wrapper = document.getElementById('keyboard-wrapper');
+                const accent = document.getElementById('mission-accent');
+                const badge = document.getElementById('mission-badge');
+                const btnPista = document.getElementById('btn-pista');
+                const scoreLabel = document.getElementById('score-label');
+                const timeLabel = document.getElementById('time-label');
+
+                // Reset estilos base
+                wrapper.classList.remove('gamer-mode', 'examen-mode');
+                btnPista.classList.remove('hidden');
+
+                if (tabId === 'gamer') {
+                    activeBtn.classList.add('active', 'text-red-400', 'bg-red-500/10');
+                    wrapper.classList.add('gamer-mode');
+                    accent.className = "absolute top-0 left-0 w-2 h-full bg-red-500 rounded-l-[2rem] shadow-[0_0_20px_rgba(239,68,68,0.6)]";
+                    badge.className = "text-xs font-black uppercase tracking-widest text-red-400 bg-red-500/10 border border-red-500/20 px-3 py-1 rounded-full";
+                    scoreLabel.innerText = "Score"; timeLabel.innerText = "Time";
+                    currentLevel = 0; score = 0; updateScoreDisplay(); loadMission();
+                } else if (tabId === 'examen') {
+                    activeBtn.classList.add('active', 'text-amber-400', 'bg-amber-500/10');
+                    wrapper.classList.add('examen-mode');
+                    accent.className = "absolute top-0 left-0 w-2 h-full bg-amber-500 rounded-l-[2rem] shadow-[0_0_20px_rgba(245,158,11,0.6)]";
+                    badge.className = "text-xs font-black uppercase tracking-widest text-amber-400 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full";
+                    btnPista.classList.add('hidden'); // Sin pistas en examen
+                    scoreLabel.innerText = "Correctas"; timeLabel.innerText = "Restantes";
+                    initExam();
+                } else {
+                    activeBtn.classList.add('active', 'text-blue-400', 'bg-blue-500/10');
+                    accent.className = "absolute top-0 left-0 w-2 h-full bg-blue-500 rounded-l-[2rem] shadow-[0_0_20px_rgba(59,130,246,0.6)]";
+                    badge.className = "text-xs font-black uppercase tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full";
+                    scoreLabel.innerText = "Score"; timeLabel.innerText = "Time";
+                    currentLevel = 0; score = 0; updateScoreDisplay(); loadMission();
+                }
+            } else if (tabId === 'arcade') {
+                activeBtn.classList.add('active', 'text-purple-400', 'bg-purple-500/10');
+                document.getElementById('view-arcade').classList.remove('hidden');
+            } else if (tabId === 'secretos') {
+                activeBtn.classList.add('active', 'text-slate-200', 'bg-white/10');
+                document.getElementById('view-secretos').classList.remove('hidden');
+                setTimeout(() => { document.getElementById('run-input').focus(); }, 100);
+            }
+        }
+
+        // --- LÓGICA SIMULADOR ---
+        function getActiveMissions() { 
+            if(currentMode === 'examen') return examQuestions;
+            return currentMode === 'dojo' ? dojoMissions : gamerMissions; 
+        }
+
+        function initExam() {
+            const all = [...dojoMissions, ...gamerMissions];
+            examQuestions = shuffleArray(all).slice(0, 10);
+            currentLevel = 0;
+            examCorrects = 0;
+            isExamTransitioning = false;
+            document.getElementById('exam-result-overlay').classList.add('hidden');
+            updateExamHUD();
+            loadMission();
+        }
+
+        function updateExamHUD() {
+            document.getElementById('score-display').innerText = examCorrects;
+            document.getElementById('timer-display').innerText = (10 - currentLevel);
+        }
+
+        function loadMission() {
+            const missions = getActiveMissions();
+            
+            if (currentLevel >= missions.length) {
+                if (currentMode === 'examen') {
+                    finishExam();
+                } else {
+                    document.getElementById('mission-text').innerText = "Simulación Completada";
+                    document.getElementById('mission-desc').innerText = "Has dominado todos los comandos.";
+                    stopTimer();
+                }
+                return;
+            }
+            
+            document.getElementById('lvl-display').innerText = currentLevel + 1;
+            document.getElementById('mission-text').innerText = missions[currentLevel].text;
+            
+            if(currentMode === 'examen') {
+                document.getElementById('mission-desc').innerText = "Un solo intento. Escribe el atajo sin cometer errores.";
+                updateExamHUD();
+            } else {
+                document.getElementById('mission-desc').innerText = missions[currentLevel].desc;
+                startTimer();
+            }
+            
+            clearKeys();
+        }
+
+        let timerInterval; let startTime; let timeElapsed = 0;
+        function startTimer() { stopTimer(); timeElapsed = 0; startTime = Date.now(); timerInterval = setInterval(() => { timeElapsed = (Date.now() - startTime) / 1000; document.getElementById('timer-display').innerText = timeElapsed.toFixed(1) + 's'; }, 100); }
+        function stopTimer() { if (timerInterval) clearInterval(timerInterval); }
+
+        function updateScoreDisplay() { if(currentMode !== 'examen') document.getElementById('score-display').innerText = score; }
+
+        function toggleKey(keyId, fromPhysical = false) {
+            initAudio();
+            if (currentMode !== 'dojo' && currentMode !== 'gamer' && currentMode !== 'examen') return;
+            if (isExamTransitioning) return; // Evitar input extra durante animaciones de examen
+            
+            const missions = getActiveMissions();
+            if (currentLevel >= missions.length) return;
+
+            const el = document.getElementById('k-' + keyId);
+            if (!el) return;
+            
+            if(!fromPhysical) playSound('click');
+            const req = missions[currentLevel].keys;
+
+            // Lógica Especial Examen
+            if (currentMode === 'examen') {
+                if (!req.includes(keyId)) {
+                    // Falló la pregunta
+                    isExamTransitioning = true;
+                    el.classList.add('error');
+                    playSound('error');
+                    const board = document.getElementById('mission-board');
+                    board.classList.add('error-flash');
+                    
+                    document.getElementById('mission-desc').innerHTML = `<span class="text-red-400 font-bold">¡INCORRECTO!</span> Era: <strong class="text-white bg-white/20 px-2 rounded">${req.join(' + ').toUpperCase()}</strong>`;
+                    
+                    setTimeout(() => {
+                        board.classList.remove('error-flash');
+                        currentLevel++;
+                        isExamTransitioning = false;
+                        loadMission();
+                    }, 1800);
+                    return;
+                }
+            }
+
+            // Lógica Normal (Toggle)
+            if (pressedKeys.has(keyId)) {
+                pressedKeys.delete(keyId);
+                el.classList.remove('pressed');
+            } else {
+                pressedKeys.add(keyId);
+                el.classList.add('pressed');
+                
+                if (currentMode !== 'examen' && !req.includes(keyId)) {
+                    el.classList.add('error');
+                    playSound('error');
+                    score = Math.max(0, score - 20);
+                    updateScoreDisplay();
+                    setTimeout(() => el.classList.remove('error'), 400);
+                }
+            }
+            checkVictory();
+        }
+
+        function clearKeys() { pressedKeys.clear(); document.querySelectorAll('.key').forEach(el => el.classList.remove('pressed', 'hint', 'error')); }
+        function showHint() { score = Math.max(0, score - 50); updateScoreDisplay(); const req = getActiveMissions()[currentLevel].keys; document.querySelectorAll('.key').forEach(el => el.classList.remove('hint')); req.forEach(k => { const el = document.getElementById('k-' + k); const elR = document.getElementById('k-' + k + '-r'); if (el) el.classList.add('hint'); if (elR) elR.classList.add('hint'); }); }
+
+        function checkVictory() {
+            const req = getActiveMissions()[currentLevel].keys;
+            const valid = Array.from(pressedKeys).filter(k => req.includes(k));
+            
+            if (valid.length === req.length && pressedKeys.size === req.length) {
+                playSound('success');
+                const board = document.getElementById('mission-board');
+                board.classList.add('success-flash');
+
+                if (currentMode === 'examen') {
+                    isExamTransitioning = true;
+                    examCorrects++;
+                    updateExamHUD();
+                    document.getElementById('mission-desc').innerHTML = `<span class="text-green-400 font-bold">¡CORRECTO!</span>`;
+                    setTimeout(() => {
+                        board.classList.remove('success-flash');
+                        currentLevel++;
+                        isExamTransitioning = false;
+                        loadMission();
+                    }, 1000);
+                } else {
+                    stopTimer();
+                    let pts = Math.max(100, 1000 - Math.floor(timeElapsed * 100));
+                    score += pts;
+                    updateScoreDisplay();
+                    setTimeout(() => { board.classList.remove('success-flash'); currentLevel++; loadMission(); }, 1000);
+                }
+            }
+        }
+
+        function finishExam() {
+            playSound('success');
+            const percentage = (examCorrects / 10) * 100;
+            // Escala de notas Chilena: 1.0 al 7.0
+            const notaChile = ((examCorrects / 10) * 6) + 1;
+            
+            document.getElementById('exam-modal-percentage').innerText = percentage + '%';
+            document.getElementById('exam-modal-nota').innerText = notaChile.toFixed(1);
+            
+            let letter = 'F'; let color = 'text-red-500';
+            if (percentage >= 90) { letter = 'S'; color = 'text-yellow-400'; }
+            else if (percentage >= 80) { letter = 'A'; color = 'text-emerald-400'; }
+            else if (percentage >= 60) { letter = 'B'; color = 'text-blue-400'; }
+            else if (percentage >= 50) { letter = 'C'; color = 'text-orange-400'; }
+            
+            const letterEl = document.getElementById('exam-modal-letter');
+            letterEl.innerText = letter;
+            letterEl.className = `text-7xl font-black ${color} drop-shadow-[0_0_15px_currentColor]`;
+            
+            const overlay = document.getElementById('exam-result-overlay');
+            overlay.classList.remove('hidden');
+            setTimeout(() => overlay.style.opacity = '1', 50);
+        }
+
+        function changeLayout(layout) { initAudio(); playSound('click'); const wrapper = document.getElementById('keyboard-wrapper'); wrapper.classList.remove('layout-100', 'layout-tkl', 'layout-60'); wrapper.classList.add(`layout-${layout}`); }
+
+        // --- ARCADE GAME ---
+        let arcadeInterval, spawnTimeout; let arcadeScore = 0; let arcadeLives = 3; let wordsOnScreen = [];
+        const w1 = ['w', 'a', 's', 'd', 'ls', 'cd', 'cmd']; const w2 = ['calc', 'ping', 'tree', 'osk', 'copy']; const w3 = ['msconfig', 'dxdiag', 'regedit', 'ipconfig']; const w4 = ['powershell', 'diskpart', 'gpupdate', 'sfc'];
+
+        function initArcadeGame() { initAudio(); document.getElementById('arcade-overlay').classList.add('hidden'); document.getElementById('arcade-input').focus(); arcadeScore = 0; arcadeLives = 3; wordsOnScreen = []; document.getElementById('game-canvas').querySelectorAll('.falling-cmd').forEach(e => e.remove()); document.getElementById('arcade-score').innerText = arcadeScore; document.getElementById('arcade-lives').innerText = arcadeLives; arcadeInterval = setInterval(updateArcadePhysics, 50); queueNextSpawn(); document.getElementById('arcade-input').onkeyup = (e) => { if (e.key === 'Enter') { shootWord(e.target.value.trim().toLowerCase()); e.target.value = ''; } }; }
+        function stopArcadeGame() { clearInterval(arcadeInterval); clearTimeout(spawnTimeout); const ov = document.getElementById('arcade-overlay'); ov.classList.remove('hidden'); ov.style.opacity='1'; ov.querySelector('h3').innerText="SYSTEM_FAILURE"; ov.querySelector('button').innerText="REINICIAR"; }
+        function queueNextSpawn() { spawnTimeout = setTimeout(() => { spawnArcadeWord(); queueNextSpawn(); }, Math.max(800, 3000 - (arcadeScore * 0.5))); }
+        function spawnArcadeWord() { let aw = [...w1]; if(arcadeScore>1000) aw=aw.concat(w2); if(arcadeScore>3000) aw=aw.concat(w3); if(arcadeScore>5000) aw=aw.concat(w4); const word = aw[Math.floor(Math.random() * aw.length)]; const div = document.createElement('div'); div.className = 'falling-cmd'; div.innerText = word; div.style.left = Math.random() * 70 + 15 + '%'; div.style.top = '-50px'; document.getElementById('game-canvas').appendChild(div); wordsOnScreen.push({ el: div, text: word, y: -50 }); }
+        function updateArcadePhysics() { const h = document.getElementById('game-canvas').clientHeight; for (let i = wordsOnScreen.length - 1; i >= 0; i--) { let w = wordsOnScreen[i]; w.y += 1.5 + (arcadeScore / 3000); w.el.style.transform = `translateY(${w.y}px)`; if (w.y > h - 60) { w.el.remove(); wordsOnScreen.splice(i, 1); arcadeLives--; playSound('error'); document.getElementById('arcade-lives').innerText = arcadeLives; if (arcadeLives <= 0) stopArcadeGame(); } } }
+        function shootWord(val) { for (let i = 0; i < wordsOnScreen.length; i++) { if (wordsOnScreen[i].text === val) { let t = wordsOnScreen[i]; playSound('shoot'); t.el.style.background = 'red'; setTimeout(() => t.el.remove(), 100); wordsOnScreen.splice(i, 1); arcadeScore += 100; document.getElementById('arcade-score').innerText = arcadeScore; break; } } }
+
+        // --- COMANDOS SECRETOS (Ejecutar y Easter Eggs) ---
+        function executeCommand() {
+            initAudio();
+            const input = document.getElementById('run-input');
+            const cmd = input.value.trim().toLowerCase();
+            
+            const validCommands = ['cmd', 'dxdiag', 'appwiz.cpl', 'msconfig', 'osk', 'calc'];
+            const easterEggs = ['invert', 'chaos', 'gravity', 'rgb'];
+            
+            if (validCommands.includes(cmd)) {
+                playSound('success');
+                showToast(`¡Comando '${cmd}' ejecutado con éxito! 🚀`);
+                
+                // Animar la tarjeta correspondiente
+                const cards = document.querySelectorAll('#view-secretos .glass-panel');
+                cards.forEach(card => {
+                    if (card.innerHTML.includes(`>${cmd}<`)) {
+                        card.classList.add('success-flash');
+                        card.style.borderColor = '#22c55e';
+                        setTimeout(() => {
+                            card.classList.remove('success-flash');
+                            card.style.borderColor = 'rgba(255, 255, 255, 0.05)';
+                        }, 2000);
+                    }
+                });
+                input.value = '';
+            } else if (easterEggs.includes(cmd)) {
+                playSound('success');
+                if (cmd === 'invert') {
+                    document.body.classList.toggle('invert-colors');
+                    showToast("Filtro inverso activado.");
+                } else if (cmd === 'chaos') {
+                    document.body.classList.toggle('chaos-shake');
+                    showToast("Inestabilidad crítica.");
+                } else if (cmd === 'gravity') {
+                    document.body.classList.toggle('zero-gravity');
+                    showToast("Gravedad cero.");
+                } else if (cmd === 'rgb') {
+                    document.getElementById('keyboard-wrapper').classList.toggle('rgb-mode');
+                    showToast("Protocolo RGB activado.");
+                }
+                input.value = '';
+            } else {
+                playSound('error');
+                showToast(`Windows no puede encontrar el archivo '${cmd}'.`);
+            }
+        }
+
+        function copyCommand(cmd) {
+            initAudio();
+            const textarea = document.createElement('textarea');
+            textarea.value = cmd;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            playSound('success');
+            showToast(`Copiado al portapapeles: ${cmd}`);
+        }
+
+        // --- TECLADO FÍSICO LISTENER ---
+        const map = { 'Escape':'esc', 'F1':'f1', 'F2':'f2', 'F3':'f3', 'F4':'f4', 'F5':'f5', 'F6':'f6', 'F7':'f7', 'F8':'f8', 'F9':'f9', 'F10':'f10', 'F11':'f11', 'F12':'f12', 'Backquote':'backtick', 'Digit1':'1', 'Digit2':'2', 'Digit3':'3', 'Digit4':'4', 'Digit5':'5', 'Digit6':'6', 'Digit7':'7', 'Digit8':'8', 'Digit9':'9', 'Digit0':'0', 'Minus':'minus', 'Equal':'equal', 'Backspace':'backspace', 'Tab':'tab', 'KeyQ':'q', 'KeyW':'w', 'KeyE':'e', 'KeyR':'r', 'KeyT':'t', 'KeyY':'y', 'KeyU':'u', 'KeyI':'i', 'KeyO':'o', 'KeyP':'p', 'BracketLeft':'bracketl', 'BracketRight':'bracketr', 'Enter':'enter', 'CapsLock':'caps', 'KeyA':'a', 'KeyS':'s', 'KeyD':'d', 'KeyF':'f', 'KeyG':'g', 'KeyH':'h', 'KeyJ':'j', 'KeyK':'k', 'KeyL':'l', 'Semicolon':'semicolon', 'Quote':'quote', 'ShiftLeft':'shift', 'ShiftRight':'shift', 'IntlBackslash':'backslash', 'KeyZ':'z', 'KeyX':'x', 'KeyC':'c', 'KeyV':'v', 'KeyB':'b', 'KeyN':'n', 'KeyM':'m', 'Comma':'comma', 'Period':'period', 'Slash':'slash', 'ControlLeft':'ctrl', 'ControlRight':'ctrl', 'AltLeft':'alt', 'AltRight':'altgr', 'MetaLeft':'win', 'MetaRight':'win', 'Space':'space', 'ArrowUp':'up', 'ArrowDown':'down', 'ArrowLeft':'left', 'ArrowRight':'right', 'Insert':'ins', 'Delete':'del', 'Home':'home', 'End':'end', 'PageUp':'pgup', 'PageDown':'pgdn', 'Numpad0':'num0', 'Numpad1':'num1', 'Numpad2':'num2', 'Numpad3':'num3', 'Numpad4':'num4', 'Numpad5':'num5', 'Numpad6':'num6', 'Numpad7':'num7', 'Numpad8':'num8', 'Numpad9':'num9', 'NumLock':'numlk', 'NumpadDivide':'numdiv', 'NumpadMultiply':'nummult', 'NumpadSubtract':'numsub', 'NumpadAdd':'numadd', 'NumpadEnter':'numenter', 'NumpadDecimal':'numdot' };
+
+        document.addEventListener('keydown', (e) => { 
+            if (e.metaKey && e.key.toLowerCase() === 'r') { 
+                e.preventDefault(); 
+                if (currentMode !== 'secretos') switchTab('secretos'); 
+                setTimeout(() => { const i = document.getElementById('run-input'); if(i) i.focus(); }, 100);
+                return; 
+            } 
+            if(currentMode !== 'dojo' && currentMode !== 'gamer' && currentMode !== 'examen') return; 
+            if (['Tab', 'Space', 'Alt', 'Control', 'Meta', 'F5'].includes(e.key)) e.preventDefault(); 
+            const k = map[e.code]; 
+            if (k && !pressedKeys.has(k)) toggleKey(k, true); 
+        });
+        
+        document.addEventListener('keyup', (e) => { 
+            if(currentMode !== 'dojo' && currentMode !== 'gamer' && currentMode !== 'examen') return; 
+            const k = map[e.code]; 
+            if (k && pressedKeys.has(k)) toggleKey(k, true); 
+        });
+
+        const runInput = document.getElementById('run-input');
+        if (runInput) {
+            runInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') { e.stopPropagation(); executeCommand(); }
+            });
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg; t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        // Init
+        loadMission();
+
+    </script>
+</body>
+</html>
